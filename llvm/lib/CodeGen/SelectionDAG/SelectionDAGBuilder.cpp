@@ -10095,6 +10095,18 @@ void SelectionDAGBuilder::visitInlineAsm(const CallBase &Call,
   // Third pass: Loop over operands to prepare DAG-level operands.. As part of
   // this, assign virtual and physical registers for inputs and otput.
   for (SDISelAsmOperandInfo &OpInfo : ConstraintOperands) {
+    if (OpInfo.ConstraintType == TargetLowering::C_Memory &&
+        OpInfo.CallOperandVal) {
+      if (isa<PointerType>(OpInfo.CallOperandVal->getType())) {
+        MachineMemOperand *MMO = DAG.getMachineFunction().getMachineMemOperand(
+            MachinePointerInfo(OpInfo.CallOperandVal),
+            MachineMemOperand::MOLoad, LocationSize::beforeOrAfterPointer(),
+            Align(), AAMDNodes());
+        OpInfo.CallOperand =
+            DAG.getInlineAsmMemOp(getCurSDLoc(), OpInfo.CallOperand, MMO);
+      }
+    }
+
     // Assign Registers.
     SDISelAsmOperandInfo &RefOpInfo =
         OpInfo.isMatchingInputConstraint()

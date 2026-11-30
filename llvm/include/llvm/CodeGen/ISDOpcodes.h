@@ -1167,6 +1167,11 @@ enum NodeType {
   /// INLINEASM_BR - Branching version of inline asm. Used by asm-goto.
   INLINEASM_BR,
 
+  /// INLINEASM_MEMOP - Represents a memory operand to an inline asm block.
+  /// This node has one input: the value. It also has one matching
+  /// MachineMemOperand.
+  INLINEASM_MEMOP,
+
   /// EH_LABEL - Represents a label in mid basic block used to track
   /// locations needed for debug and exception handling tables.  These nodes
   /// take a chain as input and return a chain.

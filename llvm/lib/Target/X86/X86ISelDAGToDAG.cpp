@@ -255,7 +255,7 @@ namespace {
     bool isProfitableToFormMaskedOp(SDNode *N) const;
 
     /// Implement addressing mode selection for inline asm expressions.
-    bool SelectInlineAsmMemoryOperand(const SDValue &Op,
+    bool SelectInlineAsmMemoryOperand(const SDValue &Op, SDNode *MemOp,
                                       InlineAsm::ConstraintCode ConstraintID,
                                       std::vector<SDValue> &OutOps) override;
 
@@ -6723,7 +6723,7 @@ void X86DAGToDAGISel::Select(SDNode *Node) {
 }
 
 bool X86DAGToDAGISel::SelectInlineAsmMemoryOperand(
-    const SDValue &Op, InlineAsm::ConstraintCode ConstraintID,
+    const SDValue &Op, SDNode *MemOp, InlineAsm::ConstraintCode ConstraintID,
     std::vector<SDValue> &OutOps) {
   SDValue Op0, Op1, Op2, Op3, Op4;
   switch (ConstraintID) {
@@ -6734,7 +6734,7 @@ bool X86DAGToDAGISel::SelectInlineAsmMemoryOperand(
   case InlineAsm::ConstraintCode::m: // memory
   case InlineAsm::ConstraintCode::X:
   case InlineAsm::ConstraintCode::p: // address
-    if (!selectAddr(nullptr, Op, Op0, Op1, Op2, Op3, Op4))
+    if (!selectAddr(MemOp, Op, Op0, Op1, Op2, Op3, Op4))
       return true;
     break;
   }

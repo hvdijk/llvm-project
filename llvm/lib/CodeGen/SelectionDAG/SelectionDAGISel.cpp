@@ -2307,7 +2307,11 @@ void SelectionDAGISel::SelectInlineAsmMemoryOperands(std::vector<SDValue> &Ops,
       std::vector<SDValue> SelOps;
       const InlineAsm::ConstraintCode ConstraintID =
           Flags.getMemoryConstraintID();
-      if (SelectInlineAsmMemoryOperand(Ops[i + 1], ConstraintID, SelOps))
+      SDValue Op = Ops[i + 1];
+      auto *MemOp = dyn_cast<InlineAsmMemOpSDNode>(Op.getNode());
+      if (MemOp)
+        Op = MemOp->getOperand(0);
+      if (SelectInlineAsmMemoryOperand(Op, MemOp, ConstraintID, SelOps))
         report_fatal_error("Could not match memory address.  Inline asm"
                            " failure!");
 
@@ -3263,6 +3267,7 @@ void SelectionDAGISel::SelectCodeCommon(SDNode *NodeToMatch,
   case ISD::AssertSext:
   case ISD::AssertZext:
   case ISD::AssertAlign:
+  case ISD::INLINEASM_MEMOP:
     ReplaceUses(SDValue(NodeToMatch, 0), NodeToMatch->getOperand(0));
     CurDAG->RemoveDeadNode(NodeToMatch);
     return;

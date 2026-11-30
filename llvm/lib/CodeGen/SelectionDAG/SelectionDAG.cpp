@@ -9033,6 +9033,32 @@ SDValue SelectionDAG::getAtomic(unsigned Opcode, const SDLoc &dl, EVT MemVT,
   return getAtomic(Opcode, dl, MemVT, VTs, Ops, MMO);
 }
 
+SDValue SelectionDAG::getInlineAsmMemOp(const SDLoc &DL, SDValue Ptr,
+                                        MachineMemOperand *MMO) {
+  SDVTList VTs = getVTList(Ptr.getValueType());
+  FoldingSetNodeID ID;
+  AddNodeIDNode(ID, ISD::INLINEASM_MEMOP, VTs, {Ptr});
+  ID.AddInteger(MMO->getPointerInfo().getAddrSpace());
+  ID.AddInteger(MMO->getFlags());
+
+  void *IP = nullptr;
+  if (auto *E =
+          cast_or_null<InlineAsmMemOpSDNode>(FindNodeOrInsertPos(ID, DL, IP))) {
+    return SDValue(E, 0);
+  }
+
+  auto *N = newSDNode<InlineAsmMemOpSDNode>(DL.getIROrder(), DL.getDebugLoc(),
+                                            VTs, MMO);
+  createOperands(N, {Ptr});
+
+  CSEMap.InsertNode(N, IP);
+  InsertNode(N);
+
+  SDValue V(N, 0);
+  NewSDValueDbgMsg(V, "Creating new node: ", this);
+  return V;
+}
+
 /// getMergeValues - Create a MERGE_VALUES node from the given operands.
 SDValue SelectionDAG::getMergeValues(ArrayRef<SDValue> Ops, const SDLoc &dl) {
   if (Ops.size() == 1)

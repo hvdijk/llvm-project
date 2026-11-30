@@ -1333,6 +1333,9 @@ public:
                     SDVTList VTList, ArrayRef<SDValue> Ops,
                     MachineMemOperand *MMO);
 
+  LLVM_ABI SDValue getInlineAsmMemOp(const SDLoc &DL, SDValue Ptr,
+                                     MachineMemOperand *MMO);
+
   /// Creates a MemIntrinsicNode that may produce a
   /// result and takes a list of operands. Opcode may be INTRINSIC_VOID,
   /// INTRINSIC_W_CHAIN, or a target-specific memory-referencing opcode
