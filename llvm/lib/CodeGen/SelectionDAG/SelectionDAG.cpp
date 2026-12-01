@@ -987,6 +987,13 @@ static void AddNodeIDCustom(FoldingSetNodeID &ID, const SDNode *N,
       ID.AddInteger(MMO->getFlags());
     }
   }
+
+  if (auto *IAMO = dyn_cast<InlineAsmMemOpSDNode>(N)) {
+    for (const MachineMemOperand *MMO : IAMO->memoperands()) {
+      ID.AddInteger(MMO->getPointerInfo().getAddrSpace());
+      ID.AddInteger(MMO->getFlags());
+    }
+  }
 }
 
 SDNodeKey::SDNodeKey(const SDNode &N)
@@ -10917,6 +10924,31 @@ SDValue SelectionDAG::getAtomicLoad(ISD::LoadExtType ExtType, const SDLoc &dl,
   SDVTList VTs = getVTList(VT, MVT::Other);
   SDValue Ops[] = {Chain, Ptr};
   return getAtomic(ISD::ATOMIC_LOAD, dl, MemVT, VTs, Ops, MMO, ExtType);
+}
+
+SDValue SelectionDAG::getInlineAsmMemOp(const SDLoc &DL, SDValue Ptr,
+                                        MachineMemOperand *MMO) {
+  SDVTList VTs = getVTList(Ptr.getValueType());
+  SDValue Ops[] = {Ptr};
+  SDNodeKey ID(ISD::INLINEASM_MEMOP, VTs, Ops);
+  ID.AddInteger(MMO->getPointerInfo().getAddrSpace());
+  ID.AddInteger(MMO->getFlags());
+
+  FoldingSetInsertToken IT;
+  if (auto *E = cast_or_null<InlineAsmMemOpSDNode>(lookupNode(ID, DL, IT))) {
+    return SDValue(E, 0);
+  }
+
+  auto *N = newSDNode<InlineAsmMemOpSDNode>(DL.getIROrder(), DL.getDebugLoc(),
+                                            VTs, MMO);
+  createOperands(N, Ops);
+
+  CSEMap.insert(N, IT);
+  InsertNode(N);
+
+  SDValue V(N, 0);
+  NewSDValueDbgMsg(V, "Creating new node: ", this);
+  return V;
 }
 
 /// getMergeValues - Create a MERGE_VALUES node from the given operands.

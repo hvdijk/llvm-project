@@ -10606,6 +10606,18 @@ static bool prepareDAGLevelOperands(ConstraintDecisionInfo &Info,
                                     SelectionDAG &DAG) {
   SDLoc DL = Builder.getCurSDLoc();
   for (SDISelAsmOperandInfo &OpInfo : Info.ConstraintOperands) {
+    if (OpInfo.ConstraintType == TargetLowering::C_Memory &&
+        OpInfo.CallOperandVal) {
+      if (isa<PointerType>(OpInfo.CallOperandVal->getType())) {
+        MachineMemOperand *MMO = DAG.getMachineFunction().getMachineMemOperand(
+            MachinePointerInfo(OpInfo.CallOperandVal),
+            MachineMemOperand::MOLoad, LocationSize::beforeOrAfterPointer(),
+            Align(), AAMDNodes());
+        OpInfo.CallOperand =
+            DAG.getInlineAsmMemOp(Builder.getCurSDLoc(), OpInfo.CallOperand, MMO);
+      }
+    }
+
     // Assign Registers.
     SDISelAsmOperandInfo &RefOpInfo =
         OpInfo.isMatchingInputConstraint()

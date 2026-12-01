@@ -1675,6 +1675,7 @@ public:
     case ISD::ATOMIC_LOAD_USUB_SAT:
     case ISD::ATOMIC_LOAD:
     case ISD::ATOMIC_STORE:
+    case ISD::INLINEASM_MEMOP:
     case ISD::MLOAD:
     case ISD::MSTORE:
     case ISD::MGATHER:
@@ -1765,6 +1766,18 @@ public:
            N->getOpcode() == ISD::ATOMIC_LOAD_USUB_SAT ||
            N->getOpcode() == ISD::ATOMIC_LOAD ||
            N->getOpcode() == ISD::ATOMIC_STORE;
+  }
+};
+
+class InlineAsmMemOpSDNode : public MemSDNode {
+public:
+  InlineAsmMemOpSDNode(unsigned Order, const DebugLoc &DL, SDVTList VTs,
+                       MachineMemOperand *MMO)
+      : MemSDNode(ISD::INLINEASM_MEMOP, Order, DL, VTs, MVT::i8, MMO) {}
+
+  // Method to support isa and dyn_cast
+  static bool classof(const SDNode *N) {
+    return N->getOpcode() == ISD::INLINEASM_MEMOP;
   }
 };
 
